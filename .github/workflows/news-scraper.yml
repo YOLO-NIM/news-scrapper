@@ -1,0 +1,60 @@
+name: ?ㅼ씠踰??댁뒪 ?ㅽ겕?섑띁
+
+on:
+  schedule:
+    - cron: '42 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: news-scraper
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  create-news-issue:
+    name: ?댁뒪 ?댁뒋 ?앹꽦
+    runs-on: ubuntu-latest
+    #    timeout-minutes: 10 # ?덈Т ?ㅻ옒 湲곕떎由???痍⑥냼
+    steps:
+      - name: ??μ냼 泥댄겕?꾩썐
+        uses: actions/checkout@v7
+
+      - name: JDK 17 ?ㅼ젙
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: ?섍꼍 ?먭?
+        run: |
+          echo "?섍꼍 ?먭? ?쒖옉..."
+          java -version
+          echo "NEWS_QUERY: ${NEWS_QUERY}"
+          echo "NEWS_DISPLAY: ${NEWS_DISPLAY}"
+          echo "?섍꼍 ?먭? ?꾨즺"
+        env:
+          NEWS_QUERY: ${{ vars.NEWS_QUERY }}
+          NEWS_DISPLAY: ${{ vars.NEWS_DISPLAY }}
+
+      - name: ?뚯뒪 而댄뙆??
+        run: |
+          echo "?뚯뒪 而댄뙆???쒖옉..."
+          javac -d out $(find src/oop -name '*.java')
+          class_count=$(find out -name '*.class' | wc -l | tr -d ' ')
+          echo "而댄뙆???꾨즺: ?대옒??${class_count}媛?
+
+      - name: ?댁뒪 ?댁뒋 ?앹꽦
+        run: |
+          echo "?댁뒪 ?섏쭛 諛??댁뒋 ?앹꽦 ?쒖옉..."
+          java -cp out oop.scraper.presentation.GitHubNewsApp
+          echo "?댁뒋 ?앹꽦 ?묒뾽 醫낅즺"
+        env:
+          NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
+          NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # ?먮룞?쇰줈 ?ㅼ뼱媛??媛?1
+          GITHUB_REPOSITORY: ${{ github.repository }} # ?먮룞?쇰줈 ?ㅼ뼱媛??媛?2
+          NEWS_QUERY: ${{ vars.NEWS_QUERY }}
+          NEWS_DISPLAY: ${{ vars.NEWS_DISPLAY }}
